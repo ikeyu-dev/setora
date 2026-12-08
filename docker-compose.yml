@@ -7,3 +7,9 @@ services:
             - ./openapi.yml:/data/openapi.yml:ro
         environment:
             SWAGGER_JSON: /data/openapi.yml
+    setora-echo-api:
+        build: .
+        env_file:
+            - ./backend/.env
+        ports:
+            - "127.0.0.1:8180:8180"
