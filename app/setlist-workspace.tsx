@@ -1,5 +1,6 @@
 "use client";
 
+import { SpotifyPlayer } from "./spotify-player";
 import { useEffect, useState } from "react";
 import { duration, TrackSearch, type Track } from "./track-search";
 
@@ -535,6 +536,15 @@ export function SetlistWorkspace({ api }: { api: string }) {
                         </div>
                     </fieldset>
                 </div>
+            )}
+            {process.env.NEXT_PUBLIC_SPOTIFY_PLAYBACK_ENABLED === "true" && (
+                <SpotifyPlayer
+                    api={api}
+                    playlistID={draft?.id ?? ""}
+                    canPlay={Boolean(
+                        draft?.id && draft.tracks.length && !dirty,
+                    )}
+                />
             )}
         </section>
     );

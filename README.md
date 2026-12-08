@@ -17,7 +17,9 @@ Setoraは `http://127.0.0.1:3000`、Swagger UIは `http://127.0.0.1:8181` で開
 - [x] セッション中のSpotifyトークン更新と楽曲検索
 - [x] PostgreSQLに保存するセトリ、曲順、タグ、演奏時間
 - [x] Spotifyへのエクスポート（既存ログインは再認可が必要）
-- [ ] Spotify Web Playback SDKによる再生
+- [x] Spotify Web Playback SDKによる再生（開発用フラグで有効化）
 - [ ] 共有と公開条件の確認
 
 ローカルのセッションはGoプロセスを再起動すると消えます。
+
+個人での再生を試す場合は、Go側の `SPOTIFY_PLAYBACK_ENABLED=true` とNext.js側の `NEXT_PUBLIC_SPOTIFY_PLAYBACK_ENABLED=true` を設定します。両方を再起動し、Spotifyで再認可してから保存済みセトリを再生します。Spotify Premiumと対応ブラウザーが必要です。SDKにはアクセストークンを渡し、リフレッシュトークンとクライアントシークレットはGo側で扱います。

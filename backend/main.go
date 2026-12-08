@@ -35,9 +35,14 @@ func main() {
 
 	redirectURI := os.Getenv("REDIRECT_URI")
 
+	scopes := []string{spotifyauth.ScopeUserReadPrivate, spotifyauth.ScopePlaylistModifyPrivate}
+	playbackEnabled := os.Getenv("SPOTIFY_PLAYBACK_ENABLED") == "true"
+	if playbackEnabled {
+		scopes = append(scopes, spotifyauth.ScopeStreaming, spotifyauth.ScopeUserModifyPlaybackState)
+	}
 	auth := spotifyauth.New(
 		spotifyauth.WithRedirectURL(redirectURI),
-		spotifyauth.WithScopes(spotifyauth.ScopeUserReadPrivate, spotifyauth.ScopePlaylistModifyPrivate),
+		spotifyauth.WithScopes(scopes...),
 	)
 
 	spotifyHTTP := &http.Client{Timeout: 10 * time.Second}
@@ -76,7 +81,12 @@ func main() {
 		}
 		defer db.Close()
 	}
-	playlistAPI{db: db, sessions: sessions}.register(e)
+	playlists := playlistAPI{db: db, sessions: sessions}
+	playlists.register(e)
+	if playbackEnabled {
+		e.GET("/api/spotify/playback-token", sessions.playbackToken)
+		e.POST("/api/playlists/:id/play", playlists.authorize(playlists.play))
+	}
 	e.GET("/api/me", sessions.me)
 	e.GET("/api/spotify/search", sessions.searchTracks)
 	e.GET("/api/spotify/tracks/:id", sessions.getTrack)

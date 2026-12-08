@@ -220,6 +220,55 @@ paths:
                     description: Spotifyの利用制限
                 "502":
                     description: Spotifyへの追加が未完了。作成済みの場合はリンクを返す
+    /api/spotify/playback-token:
+        get:
+            summary: Web Playback SDK用のアクセストークンを取得する
+            description: 再生機能を有効化した環境で利用できます。
+            security:
+                - sessionCookie: []
+            responses:
+                "200":
+                    description: SDK用アクセストークン
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [access_token]
+                                properties:
+                                    access_token:
+                                        type: string
+                "401":
+                    description: Spotifyへのログインが必要
+    /api/playlists/{id}/play:
+        post:
+            summary: 保存済みセトリを指定したSpotifyデバイスで再生する
+            security:
+                - sessionCookie: []
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      type: string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [device_id]
+                            properties:
+                                device_id:
+                                    type: string
+            responses:
+                "204":
+                    description: 再生開始をSpotifyが受理
+                "401":
+                    description: Spotifyへのログインが必要
+                "429":
+                    description: Spotifyの利用制限
+                "502":
+                    description: 再生を開始できなかった
 components:
     schemas:
         PlaylistInput:
