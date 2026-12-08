@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -39,6 +40,7 @@ type playlist struct {
 type playlistAPI struct {
 	db       *sql.DB
 	sessions *sessions
+	exports  *sync.Map
 }
 
 func openDatabase(dsn string) (*sql.DB, error) {
@@ -56,6 +58,8 @@ func openDatabase(dsn string) (*sql.DB, error) {
 }
 
 func (p playlistAPI) register(e *echo.Echo) {
+	p.exports = &sync.Map{}
+	e.POST("/api/playlists/:id/export/spotify", p.authorize(p.exportSpotify))
 	e.GET("/api/playlists", p.authorize(p.list))
 	e.POST("/api/playlists", p.authorize(p.create))
 	e.GET("/api/playlists/:id", p.authorize(p.get))

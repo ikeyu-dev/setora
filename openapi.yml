@@ -200,6 +200,26 @@ paths:
                     description: ログインが必要
                 "503":
                     description: 保存先が未設定
+    /api/playlists/{id}/export/spotify:
+        post:
+            summary: 保存済みセトリをSpotifyにエクスポートする
+            security:
+                - sessionCookie: []
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                "201":
+                    description: 作成したSpotifyプレイリストのURLと追加曲数
+                "409":
+                    description: エクスポート処理が実行中
+                "429":
+                    description: Spotifyの利用制限
+                "502":
+                    description: Spotifyへの追加が未完了。作成済みの場合はリンクを返す
 components:
     schemas:
         PlaylistInput:

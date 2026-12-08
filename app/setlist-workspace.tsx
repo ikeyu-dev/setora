@@ -40,6 +40,7 @@ export function SetlistWorkspace({ api }: { api: string }) {
     const [metadata, setMetadata] = useState<Record<string, Track>>({});
     const [dirty, setDirty] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [exportLink, setExportLink] = useState("");
     const [message, setMessage] = useState("");
     const [dragging, setDragging] = useState<string | null>(null);
     const [tag, setTag] = useState<Record<string, string>>({});
@@ -181,6 +182,42 @@ export function SetlistWorkspace({ api }: { api: string }) {
         }
     }
 
+    async function exportSpotify() {
+        if (!draft?.id || busy || dirty || !draft.tracks.length) return;
+        setBusy(true);
+        setMessage("");
+        setExportLink("");
+        try {
+            const response = await fetch(
+                new URL(
+                    `/api/playlists/${encodeURIComponent(draft.id)}/export/spotify`,
+                    api,
+                ),
+                {
+                    method: "POST",
+                    credentials: "include",
+                },
+            );
+            const result = await response.json();
+            if (result.spotify_url) {
+                setExportLink(result.spotify_url);
+                setMessage(
+                    response.ok
+                        ? `Spotifyに${result.added}曲を追加しました。`
+                        : `Spotifyプレイリストは作成済みです。追加を確認できた曲: ${result.added}/${result.total}。`,
+                );
+            } else {
+                setMessage(result.message ?? "エクスポートできませんでした。");
+            }
+        } catch {
+            setMessage(
+                "エクスポート結果を確認できませんでした。Spotify側の一覧を確認してください。",
+            );
+        } finally {
+            setBusy(false);
+        }
+    }
+
     function move(index: number, target: number) {
         if (!draft || target < 0 || target >= draft.tracks.length) return;
         const tracks = [...draft.tracks];
@@ -233,6 +270,14 @@ export function SetlistWorkspace({ api }: { api: string }) {
                 ))}
             </ul>
             {message && <p role="status">{message}</p>}
+            {exportLink && (
+                <a
+                    href={exportLink}
+                    className="underline"
+                >
+                    作成したSpotifyプレイリストを開く
+                </a>
+            )}
             {draft && (
                 <div className="grid gap-8 md:grid-cols-2">
                     <fieldset disabled={busy}>
@@ -476,6 +521,16 @@ export function SetlistWorkspace({ api }: { api: string }) {
                                 保存
                             </button>
                             {draft.id && <button onClick={remove}>削除</button>}
+                            {draft.id && (
+                                <button
+                                    disabled={
+                                        dirty || draft.tracks.length === 0
+                                    }
+                                    onClick={exportSpotify}
+                                >
+                                    Spotifyへエクスポート
+                                </button>
+                            )}
                             {dirty && <span>未保存の変更あり</span>}
                         </div>
                     </fieldset>

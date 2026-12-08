@@ -16,7 +16,7 @@ Setoraは `http://127.0.0.1:3000`、Swagger UIは `http://127.0.0.1:8181` で開
 - [x] Spotify認可、メモリ上のセッション、プロフィール、ログアウト
 - [x] セッション中のSpotifyトークン更新と楽曲検索
 - [x] PostgreSQLに保存するセトリ、曲順、タグ、演奏時間
-- [ ] Spotifyへのエクスポート
+- [x] Spotifyへのエクスポート（既存ログインは再認可が必要）
 - [ ] Spotify Web Playback SDKによる再生
 - [ ] 共有と公開条件の確認
 

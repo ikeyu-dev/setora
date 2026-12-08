@@ -37,7 +37,7 @@ func main() {
 
 	auth := spotifyauth.New(
 		spotifyauth.WithRedirectURL(redirectURI),
-		spotifyauth.WithScopes(spotifyauth.ScopeUserReadPrivate),
+		spotifyauth.WithScopes(spotifyauth.ScopeUserReadPrivate, spotifyauth.ScopePlaylistModifyPrivate),
 	)
 
 	spotifyHTTP := &http.Client{Timeout: 10 * time.Second}
