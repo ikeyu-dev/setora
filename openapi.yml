@@ -21,3 +21,80 @@ paths:
                                     status:
                                         type: string
                                         example: ok
+    /auth/login:
+        get:
+            tags:
+                - Spotify
+            summary: Spotifyの認可を開始する
+            description: ブラウザーでこのURLを開くとSpotifyの認可画面へ移動します。
+            responses:
+                "302":
+                    description: Spotifyの認可画面へリダイレクト
+    /auth/spotify/callback:
+        get:
+            tags:
+                - Spotify
+            summary: Spotifyの認可結果を受け取る
+            description: SpotifyがブラウザーをこのURLに戻します。ログイン開始時に発行したCookieが必要です。
+            parameters:
+                - in: query
+                  name: code
+                  description: 認可に成功したときSpotifyが返すコード
+                  schema:
+                      type: string
+                - in: query
+                  name: state
+                  description: ログイン開始時の要求と照合する値
+                  schema:
+                      type: string
+            responses:
+                "303":
+                    description: セッションを作成して/api/meへリダイレクト
+                    headers:
+                        Location:
+                            schema:
+                                type: string
+                                example: /api/me
+                "400":
+                    description: 照合に必要なCookieがない
+                "401":
+                    description: Spotifyの認可結果を確認できなかった
+                "502":
+                    description: Spotifyのプロフィールを取得できなかった
+    /api/me:
+        get:
+            summary: ログイン中のプロフィールを取得する
+            security:
+                - sessionCookie: []
+            responses:
+                "200":
+                    description: ログイン中のプロフィール
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required:
+                                    - id
+                                    - display_name
+                                properties:
+                                    id:
+                                        type: string
+                                    display_name:
+                                        type: string
+                "401":
+                    description: セッションがないか期限切れ
+    /auth/logout:
+        post:
+            summary: ログインセッションを終了する
+            description: APIと同じオリジンから実行します。
+            responses:
+                "204":
+                    description: ログアウト完了
+                "403":
+                    description: 別オリジンからのリクエスト
+components:
+    securitySchemes:
+        sessionCookie:
+            type: apiKey
+            in: cookie
+            name: setora_session
