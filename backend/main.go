@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 
@@ -35,9 +36,28 @@ func main() {
 	)
 
 	e := echo.New()
-	e.Use(middleware.CORS("http://127.0.0.1:8181"))
+	origins := []string{"http://127.0.0.1:8181"}
+	frontendOrigin := os.Getenv("FRONTEND_ORIGIN")
+	destination := "/api/me"
+	if frontendOrigin != "" {
+		origin, err := url.Parse(frontendOrigin)
+		if err != nil || (origin.Scheme != "http" && origin.Scheme != "https") || origin.Hostname() == "" || origin.User != nil || origin.Path != "" || origin.RawQuery != "" || origin.ForceQuery || origin.Fragment != "" {
+			log.Fatal("FRONTEND_ORIGINにはスキーム、ホスト、ポートだけを指定してください")
+		}
+		origins = append(origins, frontendOrigin)
+		destination = frontendOrigin + "/"
+	}
+	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+		AllowOrigins:     origins,
+		AllowCredentials: true,
+	}))
 	e.Use(middleware.Recover())
 	sessions := newSessions(strings.HasPrefix(redirectURI, "https://"))
+	if frontendOrigin != "" {
+		if err := sessions.csrf.AddTrustedOrigin(frontendOrigin); err != nil {
+			log.Fatal("FRONTEND_ORIGINをログアウトの許可先に設定できません")
+		}
+	}
 
 	e.GET("/api/me", sessions.me)
 	e.POST("/auth/logout", sessions.logout)
@@ -85,7 +105,7 @@ func main() {
 			return echo.NewHTTPError(http.StatusBadGateway, "Spotifyのプロフィールを取得できませんでした")
 		}
 		sessions.start(c, profile{ID: user.ID, DisplayName: user.DisplayName})
-		return c.Redirect(http.StatusSeeOther, "/api/me")
+		return c.Redirect(http.StatusSeeOther, destination)
 	})
 
 	if err := e.Start("0.0.0.0:8180"); err != nil {

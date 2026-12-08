@@ -49,7 +49,7 @@ paths:
                       type: string
             responses:
                 "303":
-                    description: セッションを作成して/api/meへリダイレクト
+                    description: セッションを作成してフロントエンドにリダイレクト。未設定の場合は/api/meへ移動
                     headers:
                         Location:
                             schema:
@@ -86,7 +86,7 @@ paths:
     /auth/logout:
         post:
             summary: ログインセッションを終了する
-            description: APIと同じオリジンから実行します。
+            description: APIと同じオリジンか、設定済みのフロントエンドから実行します。
             responses:
                 "204":
                     description: ログアウト完了
