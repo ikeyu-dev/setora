@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -9,12 +10,14 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	"github.com/zmb3/spotify/v2"
 	spotifyauth "github.com/zmb3/spotify/v2/auth"
+	"golang.org/x/oauth2"
 )
 
 func main() {
@@ -34,6 +37,9 @@ func main() {
 		spotifyauth.WithRedirectURL(redirectURI),
 		spotifyauth.WithScopes(spotifyauth.ScopeUserReadPrivate),
 	)
+
+	spotifyHTTP := &http.Client{Timeout: 10 * time.Second}
+	spotifyContext := context.WithValue(context.Background(), oauth2.HTTPClient, spotifyHTTP)
 
 	e := echo.New()
 	origins := []string{"http://127.0.0.1:8181"}
@@ -60,6 +66,7 @@ func main() {
 	}
 
 	e.GET("/api/me", sessions.me)
+	e.GET("/api/spotify/search", sessions.searchTracks)
 	e.POST("/auth/logout", sessions.logout)
 
 	e.GET("/health", health)
@@ -95,7 +102,7 @@ func main() {
 			Secure:   sessions.secure,
 		})
 
-		token, err := auth.Token(c.Request().Context(), stateCookie.Value, c.Request())
+		token, err := auth.Token(context.WithValue(c.Request().Context(), oauth2.HTTPClient, spotifyHTTP), stateCookie.Value, c.Request())
 		if err != nil {
 			return echo.NewHTTPError(http.StatusUnauthorized, "Spotifyの認証に失敗しました")
 		}
@@ -104,7 +111,7 @@ func main() {
 		if err != nil {
 			return echo.NewHTTPError(http.StatusBadGateway, "Spotifyのプロフィールを取得できませんでした")
 		}
-		sessions.start(c, profile{ID: user.ID, DisplayName: user.DisplayName})
+		sessions.start(c, profile{ID: user.ID, DisplayName: user.DisplayName}, spotify.New(auth.Client(spotifyContext, token)))
 		return c.Redirect(http.StatusSeeOther, destination)
 	})
 

@@ -33,7 +33,7 @@ func TestSessionLifecycle(t *testing.T) {
 
 	request(http.MethodGet, "/api/me", nil, "", http.StatusUnauthorized)
 	issued := httptest.NewRecorder()
-	store.start(e.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), issued), profile{ID: "test-user"})
+	store.start(e.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), issued), profile{ID: "test-user"}, nil)
 	cookies := issued.Result().Cookies()
 	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].Value == "" {
 		t.Fatalf("expected an opaque HttpOnly session cookie")

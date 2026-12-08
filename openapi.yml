@@ -92,6 +92,37 @@ paths:
                     description: ログアウト完了
                 "403":
                     description: 別オリジンからのリクエスト
+    /api/spotify/search:
+        get:
+            summary: Spotifyの楽曲を検索する
+            security:
+                - sessionCookie: []
+            parameters:
+                - in: query
+                  name: q
+                  required: true
+                  schema:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                - in: query
+                  name: offset
+                  schema:
+                      type: integer
+                      minimum: 0
+                      maximum: 1000
+                      default: 0
+            responses:
+                "200":
+                    description: 楽曲の一覧と次ページの開始位置
+                "400":
+                    description: 検索条件が不正
+                "401":
+                    description: ログインが必要
+                "429":
+                    description: Spotifyの利用制限
+                "502":
+                    description: Spotifyへの問い合わせに失敗
 components:
     securitySchemes:
         sessionCookie:

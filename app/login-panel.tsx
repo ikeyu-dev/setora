@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { TrackSearch } from "./track-search";
+
 const api = process.env.NEXT_PUBLIC_SETORA_API_URL ?? "http://127.0.0.1:8180";
 
 type Profile = { id: string; display_name: string };
@@ -62,19 +64,22 @@ export function LoginPanel() {
 
     if (state.status === "signed-in") {
         return (
-            <section className="flex items-center gap-4">
-                <p>{state.profile.display_name || state.profile.id}</p>
-                <button
-                    className="rounded border px-4 py-2"
-                    disabled={signingOut}
-                    onClick={logout}
-                >
-                    {signingOut ? "ログアウト中…" : "ログアウト"}
-                </button>
-                {logoutError && (
-                    <p role="alert">ログアウトできませんでした。</p>
-                )}
-            </section>
+            <div>
+                <section className="flex items-center gap-4">
+                    <p>{state.profile.display_name || state.profile.id}</p>
+                    <button
+                        className="rounded border px-4 py-2"
+                        disabled={signingOut}
+                        onClick={logout}
+                    >
+                        {signingOut ? "ログアウト中…" : "ログアウト"}
+                    </button>
+                    {logoutError && (
+                        <p role="alert">ログアウトできませんでした。</p>
+                    )}
+                </section>
+                <TrackSearch api={api} />
+            </div>
         );
     }
 

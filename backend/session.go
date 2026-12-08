@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/zmb3/spotify/v2"
 )
 
 const sessionCookieName = "setora_session"
@@ -19,6 +20,7 @@ type profile struct {
 
 type session struct {
 	profile   profile
+	spotify   *spotify.Client
 	expiresAt time.Time
 }
 
@@ -49,7 +51,7 @@ func (s *sessions) cookie(value string, maxAge int) *http.Cookie {
 	}
 }
 
-func (s *sessions) start(c *echo.Context, user profile) {
+func (s *sessions) start(c *echo.Context, user profile, client *spotify.Client) {
 	id := rand.Text()
 	now := time.Now()
 	previous, err := c.Cookie(sessionCookieName)
@@ -63,18 +65,17 @@ func (s *sessions) start(c *echo.Context, user profile) {
 			delete(s.entries, key)
 		}
 	}
-	s.entries[id] = session{profile: user, expiresAt: now.Add(sessionTTL)}
+	s.entries[id] = session{profile: user, spotify: client, expiresAt: now.Add(sessionTTL)}
 	s.mu.Unlock()
 
 	c.Response().Header().Set("Cache-Control", "no-store")
 	c.SetCookie(s.cookie(id, int(sessionTTL/time.Second)))
 }
 
-func (s *sessions) me(c *echo.Context) error {
-	c.Response().Header().Set("Cache-Control", "no-store")
+func (s *sessions) lookup(c *echo.Context) (session, bool) {
 	cookie, err := c.Cookie(sessionCookieName)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusUnauthorized, "ログインが必要です")
+		return session{}, false
 	}
 
 	s.mu.Lock()
@@ -85,6 +86,12 @@ func (s *sessions) me(c *echo.Context) error {
 	}
 	s.mu.Unlock()
 
+	return entry, ok
+}
+
+func (s *sessions) me(c *echo.Context) error {
+	c.Response().Header().Set("Cache-Control", "no-store")
+	entry, ok := s.lookup(c)
 	if !ok {
 		return echo.NewHTTPError(http.StatusUnauthorized, "ログインが必要です")
 	}
