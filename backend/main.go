@@ -111,10 +111,18 @@ func main() {
 		})
 		return c.Redirect(http.StatusFound, auth.AuthURL(state))
 	})
+	authFailure := func(c *echo.Context, status int, code, message string) error {
+		if frontendOrigin == "" {
+			return echo.NewHTTPError(status, message)
+		}
+		c.Response().Header().Set("Cache-Control", "no-store")
+		return c.Redirect(http.StatusSeeOther, frontendOrigin+"/?auth_error="+url.QueryEscape(code))
+	}
+
 	e.GET("/auth/spotify/callback", func(c *echo.Context) error {
 		stateCookie, err := c.Cookie("spotify_oauth_state")
 		if err != nil || stateCookie.Value == "" {
-			return echo.NewHTTPError(http.StatusBadRequest, "state cookieがありません")
+			return authFailure(c, http.StatusBadRequest, "expired", "ログインの有効時間が切れました。最初からやり直してください")
 		}
 		c.SetCookie(&http.Cookie{
 			Name:     "spotify_oauth_state",
@@ -127,7 +135,10 @@ func main() {
 
 		token, err := auth.Token(context.WithValue(c.Request().Context(), oauth2.HTTPClient, spotifyHTTP), stateCookie.Value, c.Request())
 		if err != nil {
-			return echo.NewHTTPError(http.StatusUnauthorized, "Spotifyの認証に失敗しました")
+			if c.QueryParam("error") == "access_denied" {
+				return authFailure(c, http.StatusUnauthorized, "denied", "Spotifyの認可がキャンセルされました")
+			}
+			return authFailure(c, http.StatusUnauthorized, "failed", "Spotifyの認証に失敗しました")
 		}
 		httpClient := auth.Client(spotifyContext, token)
 		req, err := http.NewRequestWithContext(c.Request().Context(), http.MethodGet, "https://api.spotify.com/v1/me", nil)
@@ -136,7 +147,7 @@ func main() {
 		}
 		res, err := httpClient.Do(req)
 		if err != nil {
-			return echo.NewHTTPError(http.StatusBadGateway, "Spotifyのプロフィールを取得できませんでした")
+			return authFailure(c, http.StatusBadGateway, "profile", "Spotifyのプロフィールを取得できませんでした")
 		}
 		defer res.Body.Close()
 		var user struct {
@@ -145,7 +156,7 @@ func main() {
 			DisplayName string `json:"display_name"`
 		}
 		if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&user) != nil || user.ID == "" {
-			return echo.NewHTTPError(http.StatusBadGateway, "Spotifyのプロフィールを取得できませんでした")
+			return authFailure(c, http.StatusBadGateway, "profile", "Spotifyのプロフィールを取得できませんでした")
 		}
 		sessions.start(c, profile{ID: user.ID, AccountID: user.AccountID, DisplayName: user.DisplayName}, spotify.New(httpClient))
 		return c.Redirect(http.StatusSeeOther, destination)
