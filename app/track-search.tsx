@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-type Track = {
+export type Track = {
     id: string;
     name: string;
     artists: string[];
     album: string;
     duration_ms: number;
     spotify_url: string;
+    image_url: string;
 };
 
 type Results = { tracks: Track[]; next_offset: number | null };
@@ -17,12 +18,20 @@ type SearchState =
     | { status: "error"; message: string }
     | { status: "ready"; results: Results };
 
-function duration(ms: number) {
+export function duration(ms: number) {
     const seconds = Math.floor(ms / 1000);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function TrackSearch({ api }: { api: string }) {
+export function TrackSearch({
+    api,
+    onAdd,
+    added,
+}: {
+    api: string;
+    onAdd?: (track: Track) => void;
+    added?: ReadonlySet<string>;
+}) {
     const [query, setQuery] = useState("");
     const [offset, setOffset] = useState(0);
     const [state, setState] = useState<SearchState>({ status: "loading" });
@@ -121,10 +130,37 @@ export function TrackSearch({ api }: { api: string }) {
                                 >
                                     {track.name}
                                 </a>
+                                {track.image_url && (
+                                    <a
+                                        href={
+                                            track.spotify_url ||
+                                            `https://open.spotify.com/track/${encodeURIComponent(track.id)}`
+                                        }
+                                        className="float-left mr-3"
+                                    >
+                                        {/* eslint-disable-next-line @next/next/no-img-element -- Spotify artwork URLs come from the API */}
+                                        <img
+                                            src={track.image_url}
+                                            alt=""
+                                            width={48}
+                                            height={48}
+                                        />
+                                    </a>
+                                )}
                                 <p>
                                     {track.artists.join("、")} · {track.album} ·{" "}
                                     {duration(track.duration_ms)}
                                 </p>
+                                {onAdd && (
+                                    <button
+                                        className="rounded border px-2 py-1"
+                                        onClick={() => onAdd(track)}
+                                    >
+                                        {added?.has(track.id)
+                                            ? "もう一度追加"
+                                            : "追加"}
+                                    </button>
+                                )}
                             </li>
                         ))}
                     </ul>

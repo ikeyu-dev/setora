@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { TrackSearch } from "./track-search";
+import { SetlistWorkspace } from "./setlist-workspace";
 
 const api = process.env.NEXT_PUBLIC_SETORA_API_URL ?? "http://127.0.0.1:8180";
 
@@ -78,7 +78,7 @@ export function LoginPanel() {
                         <p role="alert">ログアウトできませんでした。</p>
                     )}
                 </section>
-                <TrackSearch api={api} />
+                <SetlistWorkspace api={api} />
             </div>
         );
     }
