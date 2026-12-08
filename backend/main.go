@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -65,8 +67,19 @@ func main() {
 		}
 	}
 
+	var db *sql.DB
+	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
+		var err error
+		db, err = openDatabase(databaseURL)
+		if err != nil {
+			log.Fatal("PostgreSQLの初期化に失敗しました")
+		}
+		defer db.Close()
+	}
+	playlistAPI{db: db, sessions: sessions}.register(e)
 	e.GET("/api/me", sessions.me)
 	e.GET("/api/spotify/search", sessions.searchTracks)
+	e.GET("/api/spotify/tracks/:id", sessions.getTrack)
 	e.POST("/auth/logout", sessions.logout)
 
 	e.GET("/health", health)
@@ -106,12 +119,25 @@ func main() {
 		if err != nil {
 			return echo.NewHTTPError(http.StatusUnauthorized, "Spotifyの認証に失敗しました")
 		}
-		client := spotify.New(auth.Client(c.Request().Context(), token))
-		user, err := client.CurrentUser(c.Request().Context())
+		httpClient := auth.Client(spotifyContext, token)
+		req, err := http.NewRequestWithContext(c.Request().Context(), http.MethodGet, "https://api.spotify.com/v1/me", nil)
+		if err != nil {
+			return echo.NewHTTPError(http.StatusInternalServerError, "プロフィール取得を開始できませんでした")
+		}
+		res, err := httpClient.Do(req)
 		if err != nil {
 			return echo.NewHTTPError(http.StatusBadGateway, "Spotifyのプロフィールを取得できませんでした")
 		}
-		sessions.start(c, profile{ID: user.ID, DisplayName: user.DisplayName}, spotify.New(auth.Client(spotifyContext, token)))
+		defer res.Body.Close()
+		var user struct {
+			ID          string `json:"id"`
+			AccountID   string `json:"account_id"`
+			DisplayName string `json:"display_name"`
+		}
+		if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&user) != nil || user.ID == "" {
+			return echo.NewHTTPError(http.StatusBadGateway, "Spotifyのプロフィールを取得できませんでした")
+		}
+		sessions.start(c, profile{ID: user.ID, AccountID: user.AccountID, DisplayName: user.DisplayName}, spotify.New(httpClient))
 		return c.Redirect(http.StatusSeeOther, destination)
 	})
 

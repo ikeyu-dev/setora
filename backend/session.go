@@ -14,6 +14,7 @@ const sessionCookieName = "setora_session"
 const sessionTTL = time.Hour
 
 type profile struct {
+	AccountID   string `json:"-"`
 	ID          string `json:"id"`
 	DisplayName string `json:"display_name"`
 }

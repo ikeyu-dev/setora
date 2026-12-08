@@ -9,7 +9,28 @@ services:
             SWAGGER_JSON: /data/openapi.yml
     setora-echo-api:
         build: .
+        depends_on:
+            setora-db:
+                condition: service_healthy
+        environment:
+            DATABASE_URL: postgres://setora:setora@setora-db:5432/setora?sslmode=disable
         env_file:
             - ./backend/.env
         ports:
             - "127.0.0.1:8180:8180"
+    setora-db:
+        image: postgres:17
+        environment:
+            POSTGRES_DB: setora
+            POSTGRES_USER: setora
+            POSTGRES_PASSWORD: setora
+        volumes:
+            - setora-db-data:/var/lib/postgresql/data
+        healthcheck:
+            test: [CMD, pg_isready, -U, setora, -d, setora]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+volumes:
+    setora-db-data:

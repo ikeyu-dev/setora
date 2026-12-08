@@ -123,7 +123,110 @@ paths:
                     description: Spotifyの利用制限
                 "502":
                     description: Spotifyへの問い合わせに失敗
+    /api/playlists:
+        get:
+            summary: セトリ一覧を取得する
+            security:
+                - sessionCookie: []
+            responses:
+                "200":
+                    description: 処理成功
+                "401":
+                    description: ログインが必要
+                "503":
+                    description: 保存先が未設定
+        post:
+            summary: セトリを作成する
+            security:
+                - sessionCookie: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/PlaylistInput"
+            responses:
+                "201":
+                    description: 処理成功
+                "401":
+                    description: ログインが必要
+                "503":
+                    description: 保存先が未設定
+    /api/playlists/{id}:
+        parameters:
+            - in: path
+              name: id
+              required: true
+              schema:
+                  type: string
+        get:
+            summary: セトリの詳細を取得する
+            security:
+                - sessionCookie: []
+            responses:
+                "200":
+                    description: 処理成功
+                "401":
+                    description: ログインが必要
+                "503":
+                    description: 保存先が未設定
+        patch:
+            summary: 名前・説明・曲順・タグをまとめて保存する
+            security:
+                - sessionCookie: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/PlaylistInput"
+            responses:
+                "200":
+                    description: 処理成功
+                "401":
+                    description: ログインが必要
+                "503":
+                    description: 保存先が未設定
+                "409":
+                    description: 別の画面で保存済み
+        delete:
+            summary: セトリを削除する
+            security:
+                - sessionCookie: []
+            responses:
+                "204":
+                    description: 処理成功
+                "401":
+                    description: ログインが必要
+                "503":
+                    description: 保存先が未設定
 components:
+    schemas:
+        PlaylistInput:
+            type: object
+            required: [name]
+            properties:
+                name:
+                    type: string
+                description:
+                    type: string
+                revision:
+                    type: integer
+                    description: 更新時に必要な取得済みの版番号
+                tracks:
+                    type: array
+                    items:
+                        type: object
+                        required: [entry_id, track_id]
+                        properties:
+                            entry_id:
+                                type: string
+                            track_id:
+                                type: string
+                            tags:
+                                type: array
+                                items:
+                                    type: string
     securitySchemes:
         sessionCookie:
             type: apiKey
